@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EconoVis | 수요-공급 시뮬레이터</title>
+
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    
+    <section class="simulator-container">
+        
+        <div class="simulator-header">
+            <div class="header-title">
+                <h2>수요-공급 시뮬레이션</h2>
+                <p>그래프의 선을 직접 당기거나 수치를 입력해 보세요.</p>
+            </div>
+            <button id="modeToggleBtn" class="btn-mode">고급 모드</button>
+        </div>
+
+        <div class="simulator-main">
+            
+            <div class="canvas-wrapper">
+                <canvas id="econChart"></canvas>
+            </div>
+
+            <div class="control-panel">
+                
+                <div class="control-group">
+                    <label class="mode-text">
+                        <input type="checkbox" id="priceToggle"> 고정 가격 (Price Control) 활성화
+                    </label>
+                    <div class="input-combo">
+                        <input type="range" id="priceSlider" min="0" max="100" value="50" disabled>
+                        <input type="number" id="priceInput" min="0" max="100" value="50" class="num-box" disabled>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="mode-text">
+                        <input type="checkbox" id="quantityToggle"> 고정 생산량 (Quantity Quota) 활성화
+                    </label>
+                    <div class="input-combo">
+                        <input type="range" id="quantitySlider" min="0" max="100" value="100" disabled>
+                        <input type="number" id="quantityInput" min="0" max="100" value="100" class="num-box" disabled>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="mode-text">국제가격 (World Price)</label>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                        <label style="font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <input type="checkbox" id="wpVisToggle"> 가시화 (선만 표시)
+                        </label>
+                        <label style="font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <input type="checkbox" id="wpAppToggle"> 계산 적용 (시장 개방)
+                        </label>
+                    </div>
+                    <div class="input-combo">
+                        <input type="range" id="wpSlider" min="0" max="100" value="40" disabled>
+                        <input type="number" id="wpInput" min="0" max="100" value="40" class="num-box" disabled>
+                    </div>
+                </div>
+
+                <div class="stats-dashboard">
+                    <div class="stat-item">
+                        <span class="label">소비자 잉여 (CS)</span>
+                        <span id="csVal" class="value text-blue">0.0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">생산자 잉여 (PS)</span>
+                        <span id="psVal" class="value text-green">0.0</span>
+                    </div>
+                    
+                    <div class="stat-item highlight-total">
+                        <span class="label">총 사회적 잉여 (Total Surplus)</span>
+                        <span id="totalVal" class="value text-bold">0.0</span>
+                    </div>
+
+                    <div class="stat-item highlight-gov advanced-only">
+                        <span class="label">정부 조세 수입 (Gov. Revenue)</span>
+                        <span id="govVal" class="value text-purple">0.0</span>
+                    </div>
+                    
+                    <div class="stat-item highlight dwl-container">
+                        <div class="dwl-main">
+                            <span class="label">총 자중손실 (Total DWL)</span>
+                            <span id="dwlVal" class="value text-red">0.0</span>
+                        </div>
+                        <div class="dwl-details advanced-only">
+                            <div class="detail-box">
+                                <span class="small-label">소비자측 DWL</span>
+                                <span id="csDwlVal" class="small-value">0.0</span>
+                            </div>
+                            <div class="detail-box">
+                                <span class="small-label">생산자측 DWL</span>
+                                <span id="psDwlVal" class="small-value">0.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group advanced-only">
+                    <label class="mode-text">시장 탄력성 및 관세 설정</label>
+
+                    <div class="sub-control" style="margin-bottom: 1.5rem;">
+                        <label class="sub-label">단위당 관세액 (Tariff)</label>
+                        <div class="input-combo">
+                            <input type="range" id="tariffSlider" min="0" max="50" value="0">
+                            <input type="number" id="tariffInput" min="0" max="50" value="0" class="num-box">
+                        </div>
+                    </div>
+                    
+                    <details class="custom-details">
+                        <summary class="mode-text">곡선 기울기 조절</summary>
+                        <div class="details-content">
+                            <div class="sub-control">
+                                <label class="sub-label">수요 곡선 기울기 (b)</label>
+                                <div class="input-combo">
+                                    <input type="range" id="slopeDSlider" min="0.1" max="5" step="0.1" value="1">
+                                    <input type="number" id="slopeDInput" min="0.1" max="5" step="0.1" value="1" class="num-box">
+                                </div>
+                            </div>
+
+                            <div class="sub-control">
+                                <label class="sub-label">공급 곡선 기울기 (d)</label>
+                                <div class="input-combo">
+                                    <input type="range" id="slopeSSlider" min="0.1" max="5" step="0.1" value="1">
+                                    <input type="number" id="slopeSInput" min="0.1" max="5" step="0.1" value="1" class="num-box">
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <details class="custom-details">
+                        <summary class="mode-text">완전 비탄력적 곡선 (수직선)</summary>
+                        <div class="details-content">
+                            <div class="sub-control">
+                                <label class="mode-text" style="margin-bottom: 0.5rem; font-size: 0.85rem;">
+                                    <input type="checkbox" id="vDemandToggle"> 완전 비탄력적 수요 (수직선)
+                                </label>
+                                <div class="input-combo">
+                                    <input type="range" id="vDemandSlider" min="0" max="100" value="50" disabled>
+                                    <input type="number" id="vDemandInput" min="0" max="100" value="50" class="num-box" disabled>
+                                </div>
+                            </div>
+                            
+                            <div class="sub-control">
+                                <label class="mode-text" style="margin-bottom: 0.5rem; font-size: 0.85rem;">
+                                    <input type="checkbox" id="vSupplyToggle"> 완전 비탄력적 공급 (수직선)
+                                </label>
+                                <div class="input-combo">
+                                    <input type="range" id="vSupplySlider" min="0" max="100" value="50" disabled>
+                                    <input type="number" id="vSupplyInput" min="0" max="100" value="50" class="num-box" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <details class="custom-details">
+                        <summary class="mode-text">완전 탄력적 곡선 (수평선)</summary>
+                        <div class="details-content">
+                            <div class="sub-control">
+                                <label class="mode-text" style="margin-bottom: 0.5rem; font-size: 0.85rem;">
+                                    <input type="checkbox" id="hDemandToggle"> 완전 탄력적 수요 (수평선)
+                                </label>
+                                <div class="input-combo">
+                                    <input type="range" id="hDemandSlider" min="0" max="100" value="50" disabled>
+                                    <input type="number" id="hDemandInput" min="0" max="100" value="50" class="num-box" disabled>
+                                </div>
+                            </div>
+
+                            <div class="sub-control">
+                                <label class="mode-text" style="margin-bottom: 0.5rem; font-size: 0.85rem;">
+                                    <input type="checkbox" id="hSupplyToggle"> 완전 탄력적 공급 (수평선)
+                                </label>
+                                <div class="input-combo">
+                                    <input type="range" id="hSupplySlider" min="0" max="100" value="50" disabled>
+                                    <input type="number" id="hSupplyInput" min="0" max="100" value="50" class="num-box" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
